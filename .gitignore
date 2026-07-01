@@ -1,0 +1,10 @@
+.env
+node_modules/
+dist/
+*.tsbuildinfo
+data/
+paperless-data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? "";
+export const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -33,4 +33,10 @@ export async function api<T>(
 
 export function fileUrl(paperlessId: number, kind: "preview" | "download" | "thumb") {
   return `${API_BASE}/api/files/${paperlessId}/${kind}`;
+}
+
+// SSO uses top-level browser navigation (not fetch) so the OAuth redirects are
+// full-page and the provider cookies flow correctly.
+export function ssoStartUrl(provider: string) {
+  return `${API_BASE}/api/auth/sso/${provider}/start`;
 }

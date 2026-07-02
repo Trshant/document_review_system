@@ -25,6 +25,28 @@ export const users = sqliteTable(
   }),
 );
 
+export const userIdentities = sqliteTable(
+  "user_identities",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider", {
+      enum: ["google", "microsoft", "github"],
+    }).notNull(),
+    providerUserId: text("provider_user_id").notNull(),
+    email: text("email"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    providerIdx: uniqueIndex("user_identities_provider_idx").on(
+      t.provider,
+      t.providerUserId,
+    ),
+  }),
+);
+
 export const sessions = sqliteTable("sessions", {
   token: text("token").primaryKey(),
   userId: integer("user_id")
@@ -143,6 +165,7 @@ export const auditLog = sqliteTable("audit_log", {
 });
 
 export type User = typeof users.$inferSelect;
+export type UserIdentity = typeof userIdentities.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type DocumentReview = typeof documentReviews.$inferSelect;
 export type Comment = typeof comments.$inferSelect;

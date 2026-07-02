@@ -234,6 +234,31 @@ textarea { min-height: 90px; resize: vertical; }
 }
 .login h1 { margin: 0 0 8px; font-size: 20px; }
 
+.sso-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 2px 0;
+}
+.sso-divider::before,
+.sso-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.sso-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sso-btn {
+  text-align: center;
+  text-decoration: none;
+}
+
 .comment {
   border-bottom: 1px solid var(--border);
   padding: 8px 0;

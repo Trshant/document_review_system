@@ -107,6 +107,23 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
         BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
     `,
   },
+  {
+    id: "0002_sso_identities",
+    sql: `
+      CREATE TABLE IF NOT EXISTS user_identities (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL CHECK (provider IN ('google', 'microsoft', 'github')),
+        provider_user_id TEXT NOT NULL,
+        email TEXT,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch())
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS user_identities_provider_idx
+        ON user_identities(provider, provider_user_id);
+      CREATE INDEX IF NOT EXISTS user_identities_user_idx
+        ON user_identities(user_id);
+    `,
+  },
 ];
 
 export function applyMigrations(sqlite: Database) {

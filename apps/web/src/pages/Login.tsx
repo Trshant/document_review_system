@@ -1,18 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "../api/client";
+import { api, ApiError, ssoStartUrl } from "../api/client";
 import type { Me } from "../api/types";
 import { useApp } from "../lib/store";
+
+interface SsoProvider {
+  id: string;
+  label: string;
+}
+
+const SSO_ERRORS: Record<string, string> = {
+  domain_not_allowed: "Your email domain is not permitted to sign in.",
+  no_email: "The provider did not share a verified email address.",
+  state_mismatch: "Sign-in expired or was tampered with. Please try again.",
+  bad_transaction: "Sign-in session was lost. Please try again.",
+  unknown_provider: "That sign-in provider is not configured.",
+  exchange_failed: "Could not complete sign-in with the provider.",
+  provider_error: "The provider reported an error.",
+};
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<SsoProvider[]>([]);
   const navigate = useNavigate();
   const setMe = useApp((s) => s.setMe);
   const qc = useQueryClient();
+
+  useEffect(() => {
+    api<SsoProvider[]>("/auth/sso/providers")
+      .then(setProviders)
+      .catch(() => setProviders([]));
+    const ssoError = new URLSearchParams(window.location.search).get("sso_error");
+    if (ssoError) {
+      setErr(SSO_ERRORS[ssoError] ?? "Single sign-on failed.");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +88,19 @@ export default function Login() {
         <button className="btn primary" type="submit" disabled={busy}>
           {busy ? "..." : "Log in"}
         </button>
+
+        {providers.length > 0 && (
+          <>
+            <div className="sso-divider"><span>or</span></div>
+            <div className="sso-buttons">
+              {providers.map((p) => (
+                <a key={p.id} className="btn sso-btn" href={ssoStartUrl(p.id)}>
+                  Continue with {p.label}
+                </a>
+              ))}
+            </div>
+          </>
+        )}
       </form>
     </div>
   );

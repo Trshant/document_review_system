@@ -8,8 +8,11 @@ import { verifyPassword } from "../auth/password";
 import { SESSION_COOKIE, createSession, deleteSession } from "../auth/sessions";
 import { appendAudit } from "../audit";
 import { requireUser } from "../auth/middleware";
+import sso from "./sso";
 
 const app = new Hono();
+
+app.route("/sso", sso);
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -42,6 +45,21 @@ app.post("/login", async (c) => {
       action: "login_failed",
       targetType: "user",
       targetId: body.data.email,
+      ip,
+      userAgent,
+    });
+    return c.json({ error: "invalid_credentials" }, 401);
+  }
+
+  // SSO-provisioned accounts carry an empty password hash and have no local
+  // password — reject the password form for them rather than feeding argon2 an
+  // invalid hash.
+  if (!user.passwordHash) {
+    appendAudit({
+      userId: user.id,
+      action: "login_failed",
+      targetType: "user",
+      targetId: user.id,
       ip,
       userAgent,
     });
